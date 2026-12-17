@@ -130,7 +130,7 @@ private struct Meter: View {
   }
 }
 
-private struct KeyStyle: ButtonStyle {
+struct KeyStyle: ButtonStyle {
   var fill: Color? = nil
   var chosen = false
   func makeBody(configuration: Configuration) -> some View {
@@ -153,7 +153,7 @@ struct Detail: View {
   @ObservedObject var c: Coach
   @State private var confirmStop = false
   var tabs: [String] {
-    c.en ? ["Focus", "Practice", "Log", "Settings"] : ["训练", "练习", "记录", "设置"]
+    c.en ? ["Focus", "Practice", "Log", "Settings", "Chat"] : ["训练", "练习", "记录", "设置", "对话"]
   }
   var body: some View {
     VStack(spacing: 12) {
@@ -182,7 +182,7 @@ struct Detail: View {
         .help(c.tr("收起", "Close")).accessibilityLabel(c.tr("收起", "Close"))
       }.buttonStyle(.plain)
       HStack(spacing: 0) {
-        ForEach(0..<4, id: \.self) { i in
+        ForEach(0..<tabs.count, id: \.self) { i in
           Button {
             c.tab = i
             confirmStop = false
@@ -203,6 +203,7 @@ struct Detail: View {
       case 0: focus
       case 1: ScrollView { practice }.frame(height: 305)
       case 2: history
+      case 4: ChatView(c: c, talk: c.talk)
       default: settings
       }
     }.frame(width: 294).padding(16)

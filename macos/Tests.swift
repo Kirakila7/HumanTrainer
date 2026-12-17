@@ -2,6 +2,7 @@ import Foundation
 
 @main struct Tests {
   static func main() throws {
+    try DialogueTests.run()
     let t = Date(timeIntervalSince1970: 1234)
     var s = Cycle()
     assert(s.remaining(t) == 1500)
