@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#fbf6eb" />
+    <title>HumanTrainer · 能工智人训练器</title>
+    <link rel="icon" href="assets/mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="core.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="brand">
+          <img src="assets/mark.svg" alt="" />HumanTrainer
+        </div>
+        <nav aria-label="导航">
+          <button data-act="home" class="selected">
+            <i data-i="train"></i>训练室
+          </button>
+          <button data-act="history"><i data-i="chart"></i>训练记录</button>
+          <button data-act="badges"><i data-i="cup"></i>成就</button>
+        </nav>
+        <div class="tools">
+          <button data-act="sound" id="sound"></button
+          ><button data-act="settings" aria-label="设置" title="设置">
+            <i data-i="settings"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="stage">
+        <section class="character" aria-label="Claude 大小姐">
+          <div class="speech"><div id="line" role="status"></div></div>
+          <div class="scene">
+            <div class="halo"><div class="orbit"></div></div>
+            <div class="stars" aria-hidden="true">
+              <b>✦</b><b>✧</b><b>✦</b><b>✧</b><b>✦</b>
+            </div>
+            <div class="shadow"></div>
+            <button
+              data-act="chat"
+              class="girl"
+              aria-label="和 Claude 大小姐说话"
+            >
+              <img
+                id="portrait"
+                src="assets/mascot-claude.png"
+                alt="捧着书的 Claude 大小姐"
+              /><svg aria-hidden="true" class="handle" viewBox="0 0 220 200">
+                <path
+                  d="M15 18Q130 -45 211 37T138 120Q86 97 106 67T249 142"
+                  fill="none"
+                  stroke="#2e1a15"
+                  stroke-width="5"
+                />
+                <path
+                  d="M4 23 68 3"
+                  stroke="#321d18"
+                  stroke-linecap="round"
+                  stroke-width="14"
+                />
+                <path
+                  d="M8 22 62 5"
+                  stroke="#e2974e"
+                  stroke-width="7"
+                  stroke-dasharray="5 5"
+                />
+              </svg>
+            </button>
+            <div class="name">
+              <span>Claude 大小姐</span><span id="affinity"></span>
+            </div>
+          </div>
+        </section>
+        <section class="panel" id="panel" aria-label="训练计划"></section>
+      </div>
+      <section id="stats" aria-label="训练概览"></section>
+    </main>
+    <footer class="wrap">
+      <span>HumanTrainer &nbsp; / &nbsp; 能工智人训练器</span
+      ><button data-act="about">关于与署名</button>
+    </footer>
+    <dialog aria-labelledby="heading"><div class="modal"></div></dialog>
+    <div class="toast" role="status" hidden></div>
+    <div class="fx" aria-hidden="true">
+      <svg viewBox="0 0 1000 650" preserveAspectRatio="none">
+        <path
+          class="whip"
+          d="M-30 440 C520 -170 960 50 575 235 Q310 360 1060 505"
+        />
+        <path class="flash" d="M80 610 960 38 595 319Z" /></svg
+      ><span>啪！</span>
+    </div>
+  </body>
+</html>
