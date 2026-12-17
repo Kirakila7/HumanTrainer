@@ -19,6 +19,8 @@ private let done = image("-done.webp")
 
 final class Coach: ObservableObject {
   let prefs = UserDefaults.standard
+  let talk = Companion()
+  var fileDialog: ((Bool) -> Void)?
   let bank: [String: [[String]]]
   @Published var cycle: Cycle {
     didSet {
@@ -31,6 +33,7 @@ final class Coach: ObservableObject {
   @Published var en = false {
     didSet {
       prefs.set(en, forKey: "english")
+      talk.stopAutomatic()
       update?()
     }
   }
@@ -55,10 +58,16 @@ final class Coach: ObservableObject {
   @Published var tiny = false {
     didSet {
       prefs.set(tiny, forKey: "tiny")
+      if tiny { talk.stopAutomatic() }
       layout?()
     }
   }
-  @Published var sound = true { didSet { prefs.set(sound, forKey: "sound") } }
+  @Published var sound = true {
+    didSet {
+      prefs.set(sound, forKey: "sound")
+      if !sound { talk.stopVoice() }
+    }
+  }
   @Published var checks = false {
     didSet {
       prefs.set(checks, forKey: "checks")
@@ -138,8 +147,10 @@ final class Coach: ObservableObject {
       return
     }
     cycle.toggle(at: date)
+    talk.stopAutomatic()
     resetCheck()
     message = cycle.paused ? .paused : cycle.stage.isBreak ? .rest : .focus
+    if !cycle.paused && cycle.stage == .focus { talk.event(self) }
     schedule()
   }
   func finish() {
@@ -147,6 +158,7 @@ final class Coach: ObservableObject {
     tick(Date())
     guard stage == cycle.stage else { return }
     let wasRest = cycle.stage.isBreak
+    talk.stopAutomatic()
     cycle.finishEarly(at: now)
     resetCheck()
     message = wasRest ? .expired : .finished
@@ -171,6 +183,7 @@ final class Coach: ObservableObject {
     now = date
     // Do not mutate the persisted model on every tick.
     if let end = cycle.end, date >= end {
+      talk.stopAutomatic()
       cycle.advance(to: date)
       resetCheck()
       message = cycle.stage.isBreak ? .done : .expired
@@ -189,11 +202,13 @@ final class Coach: ObservableObject {
         if sound { NSSound(named: "Tink")?.play() }
       }
     }
+    talk.periodic(self, at: date)
     update?()
   }
   func crack() {
     guard !cycle.paused && !cycle.stage.isBreak else { return }
     message = effects ? .snap : .hint
+    talk.event(self)
     guard effects else { return }
     if sound {
       whipAudio?.stop()
@@ -294,10 +309,16 @@ final class PetPanel: NSPanel {
 @main final class App: NSObject, NSApplicationDelegate {
   let c = Coach()
   let pop = NSPopover()
+  let bubble = Bubble()
   var window: PetPanel!
   var status: NSStatusItem!
   var mini: NSHostingView<Mini>!
-  var hidden = false
+  var hidden = false {
+    didSet {
+      c.talk.visible = !hidden
+      if hidden { c.talk.stopAutomatic() }
+    }
+  }
   static func main() {
     let app = NSApplication.shared
     let delegate = App()
@@ -305,7 +326,23 @@ final class PetPanel: NSPanel {
     app.delegate = delegate
     withExtendedLifetime(delegate) { app.run() }
   }
+  // A menu-bar app has no default Edit menu to route keyboard shortcuts to field editors.
+  private func installTextCommands() {
+    let menu = NSMenu()
+    let edit = NSMenu(title: c.tr("编辑", "Edit"))
+    menu.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = NSMenu(title: "HumanTrainer")
+    menu.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = edit
+    for (title, action, key) in [
+      (c.tr("撤销", "Undo"), "undo:", "z"), (c.tr("重做", "Redo"), "redo:", "Z"),
+      (c.tr("剪切", "Cut"), "cut:", "x"), (c.tr("复制", "Copy"), "copy:", "c"),
+      (c.tr("粘贴", "Paste"), "paste:", "v"), (c.tr("全选", "Select All"), "selectAll:", "a"),
+    ] {
+      edit.addItem(withTitle: title, action: Selector(action), keyEquivalent: key)
+    }
+    NSApp.mainMenu = menu
+  }
   func applicationDidFinishLaunching(_ note: Notification) {
+    installTextCommands()
     window = PetPanel(
       contentRect: NSRect(x: 0, y: 0, width: 132, height: 166),
       styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -331,6 +368,13 @@ final class PetPanel: NSPanel {
     c.update = { [weak self] in self?.updateMenu() }
     c.move = { [weak self] p in self?.place(p) }
     c.panel = { [weak self] in self?.togglePanel() }
+    c.talk.show = { [weak self] text in
+      guard let self else { return }
+      self.bubble.present(text, beside: self.window)
+    }
+    c.fileDialog = { [weak self] opening in
+      self?.pop.behavior = opening ? .applicationDefined : .transient
+    }
     c.close = { [weak self] in self?.pop.performClose(nil) }
     reposition()
     window.orderFrontRegardless()
@@ -354,6 +398,7 @@ final class PetPanel: NSPanel {
     place(p)
   }
   func place(_ p: NSPoint) {
+    if bubble.panel.isVisible { bubble.hide() }
     let height: CGFloat = c.tiny ? 42 : 166
     let center = NSPoint(x: p.x + 66, y: p.y + height / 2)
     let screen =
