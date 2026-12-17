@@ -1,0 +1,19 @@
+# HumanTrainer · 能工智人训练器
+
+> HumanTrainer is an open-source offline focus timer and study companion. The learner is human. “RLHF” in the README is a joke about feedback from Lady Claude.
+
+网页版使用简体中文，解压后用浏览器打开 index.html。专注计时、内置练习与错题重练都可离线使用。角色台词为预写文本，应用不监看屏幕。只有可选的 AI 定制出题和点评需要另行配置模型。
+
+The web edition stores progress in the browser. It supports focus sessions of 1–180 minutes, local exercises, missed-question review and JSON log export. Users can opt into model-generated questions and feedback via a local Node.js server. This independent fan project has no official affiliation with Anthropic.
+
+## Web edition
+
+- [中文说明](https://github.com/Kirakila7/HumanTrainer/blob/main/README.md) — 功能、安装、模型设置与隐私
+- [English guide](https://github.com/Kirakila7/HumanTrainer/blob/main/README.en.md) — Setup and limitations of the Chinese web UI
+- [Source](https://github.com/Kirakila7/HumanTrainer) — Default branch and development history
+- [Code license](https://github.com/Kirakila7/HumanTrainer/blob/main/LICENSE) — MIT
+- [Art credits](https://github.com/Kirakila7/HumanTrainer/blob/main/assets/CREDITS.md) — Character art and screenshots containing it are restricted to noncommercial use
+
+## Optional
+
+- [macOS preview](https://github.com/Kirakila7/HumanTrainer/pull/2) — Separate native desktop work under review, including bilingual controls, automatic breaks, speech bubbles and local notes

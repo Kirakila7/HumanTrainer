@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 
 const files = new Map([
   ["/index.html", "text/html; charset=utf-8"],
+  ["/llms.txt", "text/plain; charset=utf-8"],
   ["/app.js", "text/javascript; charset=utf-8"],
   ["/core.js", "text/javascript; charset=utf-8"],
   ["/style.css", "text/css; charset=utf-8"],

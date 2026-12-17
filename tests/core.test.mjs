@@ -62,6 +62,10 @@ test("静态服务禁止读取仓库和环境文件，默认关闭模型", async
   for (const path of ["/.git/config", "/.env", "/server.mjs", "/ai"])
     assert.equal((await fetch(url + path)).status, 404);
   assert.equal((await fetch(url + "/")).status, 200);
+  const guide = await fetch(url + "/llms.txt");
+  assert.equal(guide.status, 200);
+  assert.match(guide.headers.get("content-type"), /^text\/plain/);
+  assert.match(await guide.text(), /^# HumanTrainer/);
   assert.deepEqual(await (await fetch(url + "/config")).json(), {
     model: null,
   });

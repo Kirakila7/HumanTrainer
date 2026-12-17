@@ -4,7 +4,49 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#fbf6eb" />
-    <title>HumanTrainer · 能工智人训练器</title>
+    <title>
+      HumanTrainer 能工智人训练器｜Claude 大小姐的离线专注计时器与刷题工具
+    </title>
+    <meta
+      name="description"
+      content="以前你给 Claude 写提示词，现在她提示你赶紧写。HumanTrainer 是开源的离线专注计时器和刷题工具，支持自定义时长、错题重练和可选 AI 点评。无需账号，解压即用。"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:site_name" content="HumanTrainer" />
+    <meta
+      property="og:title"
+      content="HumanTrainer 能工智人训练器｜这次，轮到 AI 训练你了"
+    />
+    <meta
+      property="og:description"
+      content="「Claude，帮我写论文。」「当然可以！我负责帮，你负责写。」开一轮 25 分钟专注，交作业赚 XP。离线可用。"
+    />
+    <meta
+      property="og:image"
+      content="https://raw.githubusercontent.com/Kirakila7/HumanTrainer/main/docs/training.png"
+    />
+    <meta
+      property="og:image:alt"
+      content="HumanTrainer 网页版的专注计时器与 Claude 大小姐"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "HumanTrainer",
+        "alternateName": "能工智人训练器",
+        "description": "开源的离线专注计时器和刷题工具，支持错题重练、训练记录和可选的 AI 出题与点评。",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any",
+        "inLanguage": "zh-CN",
+        "browserRequirements": "JavaScript, localStorage",
+        "mainEntityOfPage": "https://github.com/Kirakila7/HumanTrainer",
+        "downloadUrl": "https://github.com/Kirakila7/HumanTrainer/archive/refs/heads/main.zip",
+        "screenshot": "https://raw.githubusercontent.com/Kirakila7/HumanTrainer/main/docs/training.png"
+      }
+    </script>
     <link rel="icon" href="assets/mark.svg" />
     <link rel="stylesheet" href="style.css" />
     <script defer src="core.js"></script>
@@ -13,9 +55,7 @@
   <body>
     <header>
       <div class="wrap">
-        <div class="brand">
-          <img src="assets/mark.svg" alt="" />HumanTrainer
-        </div>
+        <h1 class="brand"><img src="assets/mark.svg" alt="" />HumanTrainer</h1>
         <nav aria-label="导航">
           <button data-act="home" class="selected">
             <i data-i="train"></i>训练室
@@ -80,6 +120,33 @@
       </div>
       <section id="stats" aria-label="训练概览"></section>
     </main>
+    <details class="wrap field-guide">
+      <summary>碳基学员须知 · 为什么被训练的是我？</summary>
+      <p>
+        以前你给 Claude 写提示词，现在她提示你赶紧写。HumanTrainer
+        能工智人训练器是一款开源的离线专注计时器和刷题工具。
+      </p>
+      <h2>怎么开始第一轮训练？</h2>
+      <p>
+        把「写论文」缩小到「写出摘要第一句」，选 25
+        分钟，点「开始训练」。写完就能提前交作业。也可以切到「能力训练」，先独立作答，再看解析。错题会优先重练。
+      </p>
+      <h2>没有 API Key，大小姐还上班吗？</h2>
+      <p>
+        上班。计时、内置题库和角色台词都能离线使用，记录保存在当前浏览器。只有
+        AI 定制出题和点评需要另接模型。
+      </p>
+      <h2>她能看到我切去看猫吗？</h2>
+      <p>
+        看不到。提醒靠计时、可选抽查，或者你亲手点「我要摸鱼」。答错题不会挨鞭子，挥鞭特效也可以在设置里关掉。
+      </p>
+      <a
+        href="https://github.com/Kirakila7/HumanTrainer"
+        target="_blank"
+        rel="noopener noreferrer"
+        >源码、使用说明与素材许可 ↗</a
+      >
+    </details>
     <footer class="wrap">
       <span>HumanTrainer &nbsp; / &nbsp; 能工智人训练器</span
       ><button data-act="about">关于与署名</button>
