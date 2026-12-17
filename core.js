@@ -133,6 +133,50 @@ const Trainer = (() => {
         "先算三次都失败的概率 0.8³，再用 1 减去它。",
       ],
     ],
+    模型直觉: [
+      [
+        "大模型生成时把 temperature（温度）调高，输出通常会怎样变化？",
+        "更有随机性和发散度",
+        "更确定且更严谨",
+        "推理速度明显翻倍",
+        "温度控制采样分布的平滑程度，越高越容易选到低概率词，发散但更易跑偏。",
+      ],
+      [
+        "模型在训练集拿 100 分，但换成没见过的新题只有 40 分，这最典型地叫什么？",
+        "过拟合",
+        "欠拟合",
+        "梯度消失",
+        "死记硬背训练样本而没学到规律，正是过拟合。人类刷题背答案也会犯同款毛病。",
+      ],
+      [
+        "如果一份评测集早就被混进模型的预训练语料里，跑分很高但实战很差，这说明什么？",
+        "发生了基准数据污染",
+        "模型已经出现通用智能",
+        "提示词写得不够礼貌",
+        "提前泄题的分数不代表真实泛化能力，这叫数据污染（contamination）。",
+      ],
+      [
+        "大语言模型一本正经地编造不存在的论文引用，最根本的原因是什么？",
+        "它在按概率续写最像真的词，而非查事实库",
+        "它的显卡显存温度过高",
+        "它故意想欺骗提问者",
+        "自回归模型预测的是「看起来最合理的下一个 token」，高流畅度不等于事实核验。",
+      ],
+      [
+        "同样一段任务，给模型 2 个输入输出示例（Few-shot）常比只写一段长要求更稳，为什么？",
+        "示例直接锚定了格式与判断边界",
+        "示例能把模型参数量变大",
+        "示例会关闭模型的随机采样",
+        "具体样例减少了自然语言的歧义，让模型更容易对齐你的输出分布。",
+      ],
+      [
+        "很长的多轮对话里，模型突然忘了你第一句定下的规则，最常见的原因是？",
+        "早期内容超出或稀释在上下文窗口里",
+        "模型主动删掉了你的账号",
+        "浏览器缓存清除了模型权重",
+        "模型只在有限的上下文窗口内做注意力计算，太早的指令会被截断或注意力稀释。",
+      ],
+    ],
   };
   function day(t) {
     const d = new Date(t);
@@ -222,6 +266,143 @@ const Trainer = (() => {
       : 0;
     return { ...run, answer, pass, seconds, xp, at: now };
   }
-  return { topics, stats, next, remaining, stop, resume, award };
+  const ranks = ["碳基萌新", "初级智人", "进阶智人", "高阶智人", "能工智人"];
+  function mastery(log) {
+    return Object.keys(topics).map((topic) => {
+      const total = topics[topic].length;
+      let passed = 0,
+        review = 0;
+      for (let id = 0; id < total; id++) {
+        const last = log.filter((x) => x.topic === topic && x.id === id).at(-1);
+        if (!last) continue;
+        if (last.pass) passed++;
+        else review++;
+      }
+      return { topic, passed, total, review };
+    });
+  }
+  function modelCard(log, slacks = 0, now = Date.now()) {
+    const s = stats(log, now);
+    const rank = ranks[Math.min(s.level - 1, ranks.length - 1)];
+    const quizzes = log.filter((x) => x.mode !== "focus");
+    const recent = quizzes.slice(-10);
+    const loss = recent.length
+      ? (recent.filter((x) => !x.pass).length / recent.length).toFixed(2)
+      : "--";
+    const subjects = mastery(log);
+    const reviews = subjects.reduce((n, x) => n + x.review, 0);
+    const hour = new Date(now).getHours();
+    let state = "梯度稳定";
+    if (!log.length && !slacks) state = "待初始化";
+    else if (hour >= 23 || hour < 5) state = "深夜算力过热（建议休眠）";
+    else if (slacks >= 3 && s.today === 0) state = "摸鱼梯度爆炸";
+    else if (reviews >= 2) state = "Loss 偏高（待重练）";
+    else if (s.streak >= 3) state = "稳定涌现中";
+    const summary = subjects
+      .map((x) => x.topic + " " + x.passed + "/" + x.total)
+      .join(" · ");
+    const text = [
+      "【碳基模型评估卡 · HumanTrainer】",
+      "模型段位：Lv." + s.level + " " + rank + "（" + s.xp + " XP）",
+      "当前状态：" + state + " | Eval Loss：" + loss,
+      "今日进度：专注 " +
+        s.minutes +
+        " 分钟 · 完成 " +
+        s.today +
+        " 次 · 连续 " +
+        s.streak +
+        " 天",
+      "科目掌握：" + summary,
+      "摸鱼记录：" +
+        slacks +
+        " 次" +
+        (slacks ? "（已被 Claude 大小姐重点关注）" : "（乖巧碳基）"),
+    ].join("\n");
+    return {
+      rank,
+      state,
+      loss,
+      subjects,
+      reviews,
+      text,
+      ...s,
+    };
+  }
+  function mergeLog(current, imported) {
+    if (!Array.isArray(imported)) throw new Error("invalid");
+    const seen = new Set(
+      current.map((x) =>
+        [x.at, x.mode, x.topic || x.title || "", x.id ?? ""].join("|"),
+      ),
+    );
+    const nextLog = current.slice();
+    let added = 0;
+    for (const item of imported) {
+      if (
+        !item ||
+        typeof item !== "object" ||
+        !["focus", "quiz", "ai"].includes(item.mode) ||
+        typeof item.at !== "number" ||
+        !Number.isFinite(item.at) ||
+        typeof item.pass !== "boolean"
+      )
+        continue;
+      const clean = {
+        mode: item.mode,
+        at: item.at,
+        pass: item.pass,
+        xp:
+          typeof item.xp === "number" && Number.isFinite(item.xp) && item.xp >= 0
+            ? Math.min(50, Math.floor(item.xp))
+            : 0,
+        seconds:
+          typeof item.seconds === "number" &&
+          Number.isFinite(item.seconds) &&
+          item.seconds >= 0
+            ? Math.floor(item.seconds)
+            : 0,
+      };
+      if (typeof item.title === "string") clean.title = item.title.slice(0, 90);
+      if (typeof item.topic === "string")
+        clean.topic = item.topic.slice(0, 200);
+      if (typeof item.id === "number" && Number.isInteger(item.id))
+        clean.id = item.id;
+      if (typeof item.question === "string")
+        clean.question = item.question.slice(0, 1200);
+      if (typeof item.answer === "string")
+        clean.answer = item.answer.slice(0, 3500);
+      if (typeof item.why === "string") clean.why = item.why.slice(0, 500);
+      if (typeof item.feedback === "string")
+        clean.feedback = item.feedback.slice(0, 3000);
+      if (typeof item.correct === "string")
+        clean.correct = item.correct.slice(0, 500);
+      if (item.review === true) clean.review = true;
+      const sig = [
+        clean.at,
+        clean.mode,
+        clean.topic || clean.title || "",
+        clean.id ?? "",
+      ].join("|");
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      nextLog.push(clean);
+      added++;
+    }
+    nextLog.sort((a, b) => a.at - b.at);
+    return { log: nextLog, added };
+  }
+  return {
+    topics,
+    ranks,
+    stats,
+    next,
+    remaining,
+    stop,
+    resume,
+    award,
+    mastery,
+    modelCard,
+    mergeLog,
+  };
 })();
 if (typeof module !== "undefined") module.exports = Trainer;
