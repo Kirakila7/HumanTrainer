@@ -15,6 +15,25 @@ const files = new Map([
 const valid = (x, len) =>
   typeof x === "string" && x.trim().length > 0 && x.length <= len;
 
+export function parseModelJson(text) {
+  if (typeof text !== "string") throw Error();
+  const stripped = text
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .trim()
+    .replace(/^\x60{3}(?:json)?\s*/i, "")
+    .replace(/\x60{3}$/, "")
+    .trim();
+  try {
+    return JSON.parse(stripped);
+  } catch {
+    const start = stripped.indexOf("{"),
+      end = stripped.lastIndexOf("}");
+    if (start !== -1 && end > start)
+      return JSON.parse(stripped.slice(start, end + 1));
+    throw Error();
+  }
+}
+
 async function modelCall({ topic, question, answer }, config) {
   const grade = answer !== undefined;
   if (
@@ -62,12 +81,7 @@ async function modelCall({ topic, question, answer }, config) {
   });
   if (!response.ok) throw Error();
   const text = (await response.json()).choices[0].message.content;
-  const obj = JSON.parse(
-    text
-      .trim()
-      .replace(/^\x60{3}(json)?\s*/i, "")
-      .replace(/\x60{3}$/, ""),
-  );
+  const obj = parseModelJson(text);
   if (grade && typeof obj.pass === "boolean" && valid(obj.feedback, 3000))
     return { pass: obj.pass, feedback: obj.feedback };
   if (!grade && valid(obj.question, 1200)) return { question: obj.question };

@@ -174,8 +174,14 @@ function slack(manual = true) {
         ? [
             "啪！摸鱼申请驳回。先动笔，写第一行。",
             "又想偷懒？本小姐的鞭子可没下班。",
-            "第三次了！说吧，卡在哪一步？我们拆小一点。",
-          ][Math.min(2, data.slacks - 1)]
+            "第三次了！摸鱼梯度爆炸警告，先砍成 5 分钟小步吧。",
+            "幻觉率飙升！别刷别的了，碳基注意力也是算力。",
+            "再摸鱼就要降级回单细胞啦。来，先撑过五分钟。",
+          ][
+            data.slacks <= 3
+              ? data.slacks - 1
+              : 2 + ((data.slacks - 3) % 3)
+          ]
         : Trainer.remaining(data.run) > 0
           ? "啪！抽查没回应。还在训练吗？"
           : "时间到啦！别装掉线，交作业了。",
@@ -186,6 +192,8 @@ function slack(manual = true) {
         ? "先做最小的一步吧。累了就暂停。"
         : "到时间了，把做到的部分交给我吧。",
     );
+  if (manual && !data.run && data.mode === "focus" && data.slacks >= 2)
+    pickMode();
 }
 function stats() {
   const s = Trainer.stats(data.log);
@@ -205,9 +213,7 @@ function stats() {
     '<div class="level"><div><div class="row"><b>Lv. ' +
     s.level +
     "　" +
-    ["碳基萌新", "初级智人", "进阶智人", "高阶智人", "能工智人"][
-      Math.min(s.level - 1, 4)
-    ] +
+    Trainer.ranks[Math.min(s.level - 1, Trainer.ranks.length - 1)] +
     "</b><small>" +
     (s.xp % 100) +
     ' / 100 XP</small></div><div class="track"><div style="width:' +
@@ -299,7 +305,12 @@ function pickMode() {
     '<div class="actions">' +
     btn("start", icon("play") + "开始训练", "primary") +
     btn("slack", icon("coffee") + "我要摸鱼", "secondary") +
-    "</div>";
+    "</div>" +
+    (focus && data.slacks >= 2
+      ? '<div class="linkline">' +
+        btn("warmup", "阻力太大？先做 5 分钟微型热身", "soft") +
+        "</div>"
+      : "");
   if (focus) timeText(data.mins * 60);
 }
 function resetCheck(r) {
@@ -376,7 +387,11 @@ function tick() {
       say("时间到！让我看看你的训练成果。");
       audio();
     }
-    if (Date.now() - r.end >= 30000 && !r.reminded && !dlg.open) {
+    if (
+      Date.now() - Math.max(r.end, r.graceUntil || 0) >= 30000 &&
+      !r.reminded &&
+      !dlg.open
+    ) {
       r.reminded = true;
       save();
       slack(false);
@@ -593,7 +608,23 @@ async function grade() {
 }
 function showHistory() {
   const total = data.log.length,
-    wins = data.log.filter((x) => x.pass).length;
+    wins = data.log.filter((x) => x.pass).length,
+    card = Trainer.modelCard(data.log, data.slacks);
+  const bars = card.subjects
+    .map(
+      (s) =>
+        '<div class="skill"><div class="row"><span>' +
+        esc(s.topic) +
+        "</span><small>" +
+        s.passed +
+        " / " +
+        s.total +
+        (s.review ? " · 待重练 " + s.review : "") +
+        '</small></div><div class="track"><div style="width:' +
+        Math.round((100 * s.passed) / s.total) +
+        '%"></div></div></div>',
+    )
+    .join("");
   const entries = data.log
     .slice()
     .reverse()
@@ -618,14 +649,25 @@ function showHistory() {
     .join("");
   modal(
     "训练记录",
-    "<p>共提交 " +
+    '<div class="model-card"><div class="row"><b>碳基模型评估卡 · ' +
+      esc(card.rank) +
+      '</b><span class="tag">' +
+      esc(card.state) +
+      '</span></div><small>Eval Loss ' +
+      esc(card.loss) +
+      "　·　共提交 " +
       total +
       " 次，完成 " +
       wins +
-      " 次。</p>" +
+      ' 次</small><div class="skills">' +
+      bars +
+      "</div></div>" +
       (entries || '<p class="hint">交第一份作业后，记录会出现在这里。</p>') +
-      '<div class="actions">' +
-      btn("export", "导出本地记录", "primary") +
+      '<div class="actions wrap-actions">' +
+      btn("copyCard", "复制碳基战报", "primary") +
+      btn("export", "导出本地记录", "secondary") +
+      btn("import", "导入存档", "secondary") +
+      '<input id="importFile" type="file" accept=".json,application/json" hidden>' +
       "</div>",
   );
 }
@@ -712,6 +754,26 @@ document.addEventListener("change", (e) => {
       pickMode();
     }
   }
+  if (e.target.id === "importFile") {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    file
+      .text()
+      .then((text) => {
+        const res = Trainer.mergeLog(data.log, JSON.parse(text));
+        data.log = res.log;
+        save();
+        render();
+        showHistory();
+        toast(
+          res.added
+            ? "已导入 " + res.added + " 条训练记录。"
+            : "没有新的记录需要导入。",
+        );
+      })
+      .catch(() => toast("存档格式无效，请选择导出的 JSON 文件。"));
+    e.target.value = "";
+  }
 });
 document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-act]");
@@ -741,15 +803,30 @@ document.addEventListener("click", (e) => {
       unlock();
       audio();
       break;
-    case "chat":
-      say(
-        [
-          "本小姐在监督你，别想用聊天拖延时间。",
-          "书里写着，先做五分钟，就比零分钟强。",
-          "好啦，休息也可以是计划的一部分。",
-        ][previousLine++ % 3],
-      );
+    case "chat": {
+      const hour = new Date().getHours();
+      const s = Trainer.stats(data.log);
+      const lines =
+        hour >= 23 || hour < 5
+          ? [
+              "碳基显存过热啦！都这个点了，赶紧存盘去睡觉。",
+              "熬夜不会让模型涌现，只会让明天 Loss 飙升。",
+              "收尾后就去休息，本小姐明天再抽查你。",
+            ]
+          : s.streak >= 3
+            ? [
+                "连续训练 " + s.streak + " 天了，这波梯度下降很稳哦。",
+                "本小姐承认，你比昨天稍微像个能工智人了。",
+                "保持这个节奏，可别半路过拟合了。",
+              ]
+            : [
+                "本小姐在监督你，别想用聊天拖延时间。",
+                "书里写着，先做五分钟，就比零分钟强。",
+                "好啦，休息也可以是计划的一部分。",
+              ];
+      say(lines[previousLine++ % lines.length]);
       break;
+    }
     case "about":
       modal(
         "HumanTrainer · v0.1.0",
@@ -800,6 +877,13 @@ document.addEventListener("click", (e) => {
       break;
     case "slack":
       slack();
+      break;
+    case "warmup":
+      if (r) break;
+      data.mins = 5;
+      if (!data.title.trim()) data.title = "5 分钟微型热身";
+      start();
+      say("很好，五分钟起步不丢人。先把最容易的一小步推完！");
       break;
     case "start":
       dlg.close();
@@ -885,8 +969,42 @@ document.addEventListener("click", (e) => {
       setTimeout(() => URL.revokeObjectURL(link.href), 2000);
       break;
     }
+    case "import":
+      $("#importFile")?.click();
+      break;
+    case "copyCard": {
+      const text = Trainer.modelCard(data.log, data.slacks).text;
+      const done = () => toast("碳基战报已复制，去晒卡吧！");
+      if (navigator.clipboard?.writeText)
+        navigator.clipboard.writeText(text).then(done, () => {
+          toast("复制失败，请检查浏览器剪贴板权限。");
+        });
+      else {
+        const box = document.createElement("textarea");
+        box.value = text;
+        document.body.append(box);
+        box.select();
+        document.execCommand("copy");
+        box.remove();
+        done();
+      }
+      break;
+    }
   }
   save();
+});
+dlg.addEventListener("close", () => {
+  const r = data.run;
+  if (
+    r &&
+    r.mode === "focus" &&
+    !r.paused &&
+    Trainer.remaining(r) === 0 &&
+    !r.reminded
+  ) {
+    r.graceUntil = Date.now();
+    save();
+  }
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target.id === "minutes")

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import core from "../core.js";
-import { createServer } from "../server.mjs";
+import { createServer, parseModelJson } from "../server.mjs";
 import http from "node:http";
 import { once } from "node:events";
 test("暂停和继续不计算休息时间，计时到零后不为负", () => {
@@ -13,7 +13,7 @@ test("暂停和继续不计算休息时间，计时到零后不为负", () => {
   assert.equal(core.remaining(s, 1000000), 0);
   assert.equal(core.award(s, "done", true, 1000000).seconds, 100);
 });
-test("18 道单选题的选项唯一，答错优先复习，做完循环", () => {
+test("24 道单选题的选项唯一，答错优先复习，做完循环", () => {
   let count = 0;
   for (const topic of Object.keys(core.topics)) {
     const log = [];
@@ -29,7 +29,38 @@ test("18 道单选题的选项唯一，答错优先复习，做完循环", () =>
     }
     assert.equal(core.next(topic, log).id, 0);
   }
-  assert.equal(count, 18);
+  assert.equal(count, 24);
+});
+test("碳基模型评估卡、科目掌握度与导入去重", () => {
+  const now = new Date(2026, 2, 1, 14).getTime();
+  const log = [
+    { mode: "quiz", topic: "模型直觉", id: 0, pass: false, xp: 0, at: now - 2000 },
+    { mode: "quiz", topic: "模型直觉", id: 1, pass: true, xp: 10, at: now - 1000 },
+  ];
+  const card = core.modelCard(log, 1, now);
+  assert.equal(card.loss, "0.50");
+  assert.equal(card.subjects.find((x) => x.topic === "模型直觉").passed, 1);
+  assert.equal(card.subjects.find((x) => x.topic === "模型直觉").review, 1);
+  assert(card.text.includes("碳基模型评估卡"));
+  assert.equal(core.modelCard([], 3, now).state, "摸鱼梯度爆炸");
+  const merged = core.mergeLog(log, [
+    log[0],
+    { mode: "focus", title: "读论文", pass: true, xp: 15, seconds: 600, at: now },
+    { mode: "invalid", pass: true, at: now },
+  ]);
+  assert.equal(merged.added, 1);
+  assert.equal(merged.log.length, 3);
+});
+test("parseModelJson 兼容思考标签与代码块", () => {
+  assert.deepEqual(
+    parseModelJson('<think>先想想怎么出题</think>\n```json\n{"question":"什么是过拟合？"}\n```'),
+    { question: "什么是过拟合？" },
+  );
+  assert.deepEqual(
+    parseModelJson('好的，结果如下：{"pass":true,"feedback":"答得不错"} 完毕。'),
+    { pass: true, feedback: "答得不错" },
+  );
+  assert.throws(() => parseModelJson("这里没有 JSON"));
 });
 test("跨月连续天数、失败记录和升级", () => {
   const now = new Date(2026, 2, 1, 12).getTime();
