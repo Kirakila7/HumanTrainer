@@ -1,0 +1,26 @@
+{
+  "逻辑推理": [
+    ["The field closes whenever it rains. The field is closed now. What can you conclude?", "We cannot tell whether it is raining", "It must be raining", "It cannot be raining", "Rain is enough to close the field. Repairs could also explain the closure."],
+    ["Every red box contains a card. This box has no card. What can we say about its color?", "It cannot be red", "It must be blue", "It could be red", "Use the contrapositive. No card rules out red and leaves the other colors open."],
+    ["Exactly one of A, B and C finished the task. A says B did it. B denies it. C says A did not do it. Only one statement is true. Who finished?", "A", "B", "C", "A and B contradict each other, so one of them tells the truth. C must be wrong, which means A finished."],
+    ["A release requires passing the tests. Passing always produces a report. No report exists. What follows?", "There was no release", "The release went out despite failed tests", "We cannot tell whether it shipped", "Work backward. With no report, the tests could not have passed, so there was no release."],
+    ["Every designer has used tool A. Some users of A can code. Which statement must be true?", "Someone who can code has used A", "Some designers can code", "Every programmer is a designer", "The two groups of tool users could be disjoint. Only the original claim about some users is guaranteed."],
+    ["Each card has a letter on one side and a number on the other. You see A, B, 4 and 7. Which two cards must you turn to test whether every vowel has an even number on the back?", "A and 7", "A and 4", "B and 7", "Look for a vowel paired with an odd number. Only A and 7 could hide such a violation."]
+  ],
+  "物理直觉": [
+    ["An iron ball and a wooden ball are released from rest at the same height. Ignore air resistance. Which hits the ground first?", "They land together", "The iron ball", "The wooden ball", "Weight is proportional to mass. Dividing force by mass gives the same acceleration g for both balls."],
+    ["You stand on a scale in an elevator moving upward at constant speed. How does the reading compare with the reading at rest?", "It stays the same", "It increases", "It decreases", "Constant velocity means zero acceleration. The scale supports your full weight."],
+    ["A car doubles its speed. With the same constant braking force, by what factor does its stopping distance change?", "4 times", "2 times", "8 times", "Kinetic energy scales with speed squared. Braking force times stopping distance equals the energy lost."],
+    ["Two carts at rest on a frictionless track have masses in a 1 to 3 ratio. A spring between them is released. What is the speed ratio of the lighter cart to the heavier one?", "3 to 1", "1 to 1", "1 to 3", "Total momentum stays zero. The carts have equal momentum magnitudes, so the lighter one moves three times as fast."],
+    ["A satellite moves to a circular orbit with four times the original radius around the same body. What fraction of its original speed does it have?", "1/2", "1/4", "2", "Gravity provides the centripetal force. Since v² = GM/r, quadrupling r halves the speed."],
+    ["An ideal gas expands freely into a vacuum in a rigid, insulated container. What happens to its equilibrium temperature?", "It stays the same", "It rises", "It falls", "The gas exchanges no heat and does no external work. Its internal energy stays constant and depends only on temperature."]
+  ],
+  "概率与估算": [
+    ["A fair coin has landed heads five times in a row. The tosses are independent. What is the chance of heads next?", "50%", "Less than 50%", "More than 50%", "Independent tosses do not affect each other. The next toss still has two equally likely outcomes."],
+    ["A price rises by 20% and then falls by 20%. How does it compare with the original price?", "4% lower", "Unchanged", "4% higher", "The second percentage applies to the increased price. Multiply 1.2 by 0.8 to get 0.96."],
+    ["A fair coin is tossed twice independently. Given at least one head, what is the probability of two heads?", "1/3", "1/2", "1/4", "Rule out two tails. The remaining outcomes HH, HT and TH are equally likely."],
+    ["One percent of parts are defective. A test flags all defects and 1% of good parts. Roughly what fraction of flagged parts are defective?", "50%", "99%", "1%", "Among 10,000 parts, 100 defects and 99 good parts get flagged. The fraction is 100/199, about half."],
+    ["Two fair six-sided dice are rolled independently. What is the probability that their sum is seven?", "1/6", "1/12", "1/11", "Six of the 36 equally likely ordered pairs sum to seven. The possible totals have different probabilities."],
+    ["Each independent attempt has a 20% chance of success. What is the chance of at least one success in three attempts?", "48.8%", "60%", "51.2%", "Three failures have probability 0.8³. Subtract that from 1 to get the chance of at least one success."]
+  ]
+}

@@ -9,10 +9,15 @@ enum Stage: String, Codable {
 }
 
 struct Record: Codable {
+  // Preserve the v0.2 archive key for existing records.
+  enum CodingKeys: String, CodingKey {
+    case at, title, seconds, question, passed
+    case completed = "tomato"
+  }
   var at: Date
   var title: String
   var seconds = 0
-  var tomato = false
+  var completed = false
   var question: String? = nil
   var passed = true
 }
@@ -72,7 +77,7 @@ struct Cycle: Codable {
   @discardableResult mutating func advance(to now: Date) -> Bool {
     guard let deadline = end, deadline <= now else { return false }
     if stage == .focus {
-      log.append(Record(at: deadline, title: label, seconds: duration, tomato: true))
+      log.append(Record(at: deadline, title: label, seconds: duration, completed: true))
       rounds = rounds % 4 + 1
       let isLong = rounds == 4
       begin(isLong ? .longRest : .rest, minutes: isLong ? long : short, at: deadline)
