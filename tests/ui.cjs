@@ -19,7 +19,36 @@ const { pathToFileURL } = require("node:url");
     const state = () =>
       page.evaluate(() => JSON.parse(localStorage.getItem("humantrainer:1")));
     const url = pathToFileURL(process.cwd() + "/index.html").href;
+    // The field guide should still work when no application scripts run.
+    const reader = await browser.newPage({
+      javaScriptEnabled: false,
+      viewport: { width: 320, height: 820 },
+    });
+    await reader.goto(url);
+    await reader.locator(".field-guide summary").click();
+    assert.equal(await reader.locator(".field-guide h2:visible").count(), 3);
+    assert.ok(
+      await reader.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await reader.close();
     await page.goto(url);
+    const title = await page.title();
+    assert.match(title, /HumanTrainer.*专注计时器/);
+    assert.equal(await page.locator("h1").count(), 1);
+    const metadata = JSON.parse(
+      await page.locator('script[type="application/ld+json"]').textContent(),
+    );
+    assert.equal(metadata.name, await page.locator("h1").innerText());
+    assert.equal(
+      metadata.inLanguage,
+      await page.locator("html").getAttribute("lang"),
+    );
+    assert.equal(
+      metadata.screenshot,
+      await page.locator('meta[property="og:image"]').getAttribute("content"),
+    );
     if (process.env.HT_CAPTURE)
       await page.screenshot({ path: "docs/training.png", fullPage: true });
     assert(
@@ -42,6 +71,7 @@ const { pathToFileURL } = require("node:url");
     await act("set");
     await page.fill("#title", "<测试>");
     await act("start");
+    assert.match(await page.title(), /[0-9]:[0-9]{2} · HumanTrainer/);
     await act("pause");
     await page.reload();
     assert((await state()).run.paused);
@@ -61,6 +91,7 @@ const { pathToFileURL } = require("node:url");
     await act("confirm");
     assert.equal((await state()).log[0].seconds, 60);
     await act("close");
+    assert.equal(await page.title(), title);
     await act("quiz");
     await act("start");
     for (const pass of [false, true]) {
@@ -74,7 +105,7 @@ const { pathToFileURL } = require("node:url");
       await act(pass ? "close" : "start");
     }
     await act("history");
-    assert.equal(await page.locator("details").count(), 3);
+    assert.equal(await page.locator("dialog details").count(), 3);
     const download = page.waitForEvent("download");
     await act("export");
     assert.equal((await download).suggestedFilename(), "humantrainer.json");

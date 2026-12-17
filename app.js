@@ -1,4 +1,5 @@
 "use strict";
+const pageTitle = document.title;
 const $ = (s) => document.querySelector(s);
 const iconPaths = {
   train:
@@ -416,7 +417,7 @@ function quizPanel(r) {
 }
 function render() {
   const r = data.run;
-  document.title = "HumanTrainer · 能工智人训练器";
+  document.title = pageTitle;
   pose(r && !r.paused ? "work" : "idle");
   soundIcon();
   stats();

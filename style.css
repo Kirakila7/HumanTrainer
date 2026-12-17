@@ -596,6 +596,35 @@ footer,
   height: 100%;
   transition: width 0.3s;
 }
+.field-guide {
+  margin-top: 20px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.field-guide summary {
+  cursor: pointer;
+  color: var(--dark);
+  font-weight: 650;
+  width: fit-content;
+}
+.field-guide[open] {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+.field-guide h2 {
+  margin-top: 14px;
+  font-size: 15px;
+}
+.field-guide p {
+  margin: 6px 0;
+  max-width: 68ch;
+}
+.field-guide a {
+  display: inline-block;
+  margin-top: 8px;
+}
 footer.wrap {
   padding: 27px 0 20px;
   color: #927f70;
@@ -696,7 +725,7 @@ dialog::backdrop {
   opacity: 0.55;
   filter: grayscale(1);
 }
-details {
+dialog details {
   margin-top: 8px;
   font-size: 14px;
   white-space: pre-wrap;
